@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>众神荒原：灵魂暗影全书</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&family=Noto+Sans+SC:wght@300;400&display=swap');
+
+        :root {
+            --bg-dark: #050506;
+            
+            /* 重点修改：亮金色主题 */
+            --gold-primary: #F8D38D; /* 亮金色 */
+            --gold-glow: rgba(248, 211, 141, 0.4); /* 亮金色光晕 */
+            --gold-glow-strong: rgba(248, 211, 141, 0.6);
+            
+            --ember-red: #8B0000;
+            --card-glass: rgba(22, 22, 26, 0.88);
+            --text-main: #d1d1d1;
+            --transition-smooth: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            
+            /* 重点修改：全剧圆角变量 */
+            --radius-lg: 16px; /* 卡片圆角 */
+            --radius-md: 10px; /* 按钮、选项圆角 */
+            --radius-sm: 6px;  /* 微小圆角 */
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Noto Sans SC', 'Source Han Serif CN', sans-serif;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            
+            /* 全局增加微小圆角，让整体感更柔和 */
+            border-radius: var(--radius-sm);
+        }
+
+        /* 动态烟雾 + 金色复古花纹背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 50% 50%, rgba(20, 20, 25, 1) 0%, rgba(5, 5, 6, 1) 100%),
+                /* 金色花纹纹理，这里使用一个透明的 Damask 花纹 */
+                url('https://www.transparenttextures.com/patterns/damask-dark.png'),
+                url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            opacity: 0.6;
+            z-index: -1;
+            /* 淡淡的金色滤镜 */
+            filter: sepia(30%) hue-rotate(10deg) brightness(90%);
+        }
+
+        /* 封面仪式感（亮金色） */
+        #cover {
+            position: fixed; inset: 0; background: var(--bg-dark);
+            z-index: 2000; display: flex; justify-content: center;
+            align-items: center; text-align: center; transition: opacity 1.2s ease;
+        }
+
+        .cover-content h1 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 4rem; letter-spacing: 20px;
+            /* 修改为亮金色渐变 */
+            background: linear-gradient(135deg, #fff3d1 0%, #f8d38d 50%, #b69d6e 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px var(--gold-glow-strong));
+            animation: titleGlow 4s infinite alternate;
+            margin-bottom: 20px;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 10px var(--gold-glow)); opacity: 0.8; }
+            to { filter: drop-shadow(0 0 30px var(--gold-glow-strong)); opacity: 1; }
+        }
+
+        /* 圆角亮金按钮 */
+        .start-btn {
+            margin-top: 50px; padding: 15px 80px;
+            background: none; border: 1px solid var(--gold-primary);
+            color: var(--gold-primary); font-family: 'Noto Serif SC', serif;
+            font-size: 1.2rem; letter-spacing: 8px; cursor: pointer;
+            transition: var(--transition-smooth);
+            border-radius: var(--radius-md); /* 柔和棱角 */
+        }
+
+        .start-btn:hover {
+            background: var(--gold-primary); color: black;
+            box-shadow: 0 0 45px var(--gold-glow-strong);
+        }
+
+        /* 顶部星图进度条（亮金色） */
+        #quiz-app {
+            width: 95%; max-width: 520px;
+            display: none; flex-direction: column; align-items: center;
+        }
+
+        .chapter-map {
+            display: flex; justify-content: space-between;
+            width: 100%; max-width: 480px; margin-bottom: 35px;
+            position: relative;
+        }
+
+        /* 进度条连线（亮金色） */
+        .chapter-map::before {
+            content: ""; position: absolute; top: 4px; left: 0;
+            width: 100%; height: 1px; background: rgba(248, 211, 141, 0.1); /* 淡淡的金色底线 */
+            z-index: 0;
+        }
+
+        .star-node {
+            width: 8px; height: 8px; background: #222; border-radius: 50%;
+            position: relative; transition: var(--transition-smooth);
+            z-index: 1;
+        }
+
+        .star-node.active {
+            background: var(--gold-primary);
+            box-shadow: 0 0 18px var(--gold-primary);
+        }
+
+        .star-node span {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            font-size: 10px; color: #444; white-space: nowrap; letter-spacing: 2px;
+        }
+
+        .star-node.active span { color: var(--gold-primary); text-shadow: 0 0 5px rgba(248, 211, 141, 0.3); }
+
+        /* 答题卡片（柔和棱角） */
+        .step-wrapper { 
+            position: relative; width: 100%; height: auto; min-height: 480px; 
+        }
+
+        .question-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(15px);
+            padding: 35px 40px;
+            border: 1px solid rgba(248, 211, 141, 0.1); /* 微弱的金色边框 */
+            box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+            position: absolute; width: 100%; box-sizing: border-box;
+            transition: var(--transition-smooth);
+            border-radius: var(--radius-lg); /* 柔和棱角 */
+        }
+
+        .question-text {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.25rem; line-height: 1.7; 
+            margin-bottom: 25px;
+            color: #eee; 
+            border-bottom: 1px solid rgba(248, 211, 141, 0.05); /* 金色分割线 */
+            padding-bottom: 20px;
+        }
+
+        /* 选项按键视觉重构（柔和棱角 + 金边微光 + 花纹） */
+        .options label {
+            display: block; 
+            /* 增加亮金色Damask花纹背景纹理 */
+            background: rgba(255,255,255,0.015);
+            padding: 18px 25px; margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden;
+            border-radius: var(--radius-md); /* 柔和棱角 */
+        }
+
+        .options label:hover {
+            border-color: rgba(248, 211, 141, 0.3);
+            background: rgba(248, 211, 141, 0.03);
+            transform: translateX(5px);
+        }
+
+        .options input { display: none; }
+
+        /* 选中态：亮金边微光效果 */
+        .options label:has(input:checked) {
+            border-color: var(--gold-primary);
+            /* 增加金色Damask花纹 */
+            background: 
+                linear-gradient(90deg, rgba(248, 211, 141, 0.15) 0%, rgba(20, 20, 25, 0) 100%),
+                url('https://www.transparenttextures.com/patterns/damask-dark.png');
+            box-shadow: 
+                inset 0 0 20px rgba(248, 211, 141, 0.08),
+                0 0 25px rgba(0,0,0,0.5);
+            background-size: cover;
+        }
+
+        /* 选中的左侧亮金指示器 */
+        .options label:has(input:checked)::before {
+            content: ""; position: absolute; left: 0; top: 0;
+            width: 4px; height: 100%; background: var(--gold-primary);
+            box-shadow: 0 0 15px var(--gold-primary);
+            border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+        }
+
+        .options input:checked + span {
+            color: var(--gold-primary);
+            font-weight: 400;
+            text-shadow: 0 0 12px rgba(248, 211, 141, 0.5);
+        }
+
+        /* 圆角控制按钮 */
+        .card-controls { display: flex; justify-content: space-between; gap: 18px; margin-top: 25px; }
+
+        .nav-btn {
+            flex: 1; padding: 12px; background: none; border: 1px solid #2a2a2a;
+            color: #666; cursor: pointer; font-size: 0.85rem; letter-spacing: 3px;
+            transition: 0.3s;
+            border-radius: var(--radius-sm); /* 柔和棱角 */
+        }
+
+        .nav-btn:hover:not(:disabled) { border-color: rgba(248, 211, 141, 0.3); color: var(--gold-primary); }
+
+        /* 结果页（亮金色主题） */
+        #result-page {
+            position: fixed; inset: 0; background: #000; z-index: 3000;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            padding: 20px;
+        }
+
+        .result-card {
+            background: var(--card-glass); 
+            border: 1px solid var(--gold-primary); /* 亮金色边框 */
+            padding: 40px 30px; text-align: center; max-width: 480px;
+            max-height: 92vh; display: flex; flex-direction: column;
+            position: relative; box-shadow: 0 0 120px rgba(0,0,0,1);
+            border-radius: var(--radius-lg); /* 柔和棱角 */
+            overflow: hidden;
+        }
+
+        /* 结果卡片增加淡淡的金色复古花纹纹理 */
+        .result-card::before {
+            content: ""; position: absolute; inset: 0;
+            background: url('https://www.transparenttextures.com/patterns/damask-dark.png');
+            opacity: 0.05; z-index: -1;
+        }
+
+        .res-god {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 3.2rem; color: var(--gold-primary);
+            letter-spacing: 12px; margin: 10px 0;
+            filter: drop-shadow(0 0 12px var(--gold-glow-strong));
+        }
+
+        .res-tag {
+            display: inline-block; align-self: center;
+            margin: 10px 0; padding: 5px 20px;
+            background: var(--ember-red); color: white;
+            font-size: 0.8rem; letter-spacing: 3px;
+            border-radius: var(--radius-sm); /* 柔和棱角 */
+        }
+
+        .res-desc {
+            flex-grow: 1; overflow-y: auto; margin-top: 15px;
+            padding: 0 10px; font-family: 'Noto Serif SC', serif;
+            font-size: 0.95rem; line-height: 1.9; color: #bbb; text-align: justify;
+        }
+
+        .res-desc::-webkit-scrollbar { width: 3px; }
+        .res-desc::-webkit-scrollbar-thumb { background: var(--gold-primary); }
+
+        .soul-whisper {
+            font-size: 0.75rem; color: #555; font-style: italic;
+            margin-top: 15px; letter-spacing: 1px;
+        }
+
+        /* 动画微调 */
+        .slide-left { opacity: 0; transform: translateX(-30px) scale(0.98); pointer-events: none; }
+        .slide-right { opacity: 0; transform: translateX(30px) scale(0.98); pointer-events: none; }
+        .enter-right { opacity: 0; transform: translateX(30px) scale(1.02); }
+        .enter-left { opacity: 0; transform: translateX(-30px) scale(1.02); }
+
+    </style>
+</head>
+<body>
+
+<div id="cover">
+    <div class="cover-content">
+        <p style="letter-spacing: 10px; color: #444; font-size: 0.7rem;">THE DESOLATE OF GODS</p>
+        <h1>众神荒原</h1>
+        <p style="color: #666; margin-bottom: 40px; letter-spacing: 2px;">人性暗影的 35 次回响</p>
+        <button class="start-btn" onclick="initQuiz()">唤醒审判</button>
+    </div>
+</div>
+
+<div id="quiz-app">
+    <div class="chapter-map" id="chap-map">
+        <div class="star-node"><span>余烬</span></div>
+        <div class="star-node"><span>镜像</span></div>
+        <div class="star-node"><span>断笔</span></div>
+        <div class="star-node"><span>冠冕</span></div>
+        <div class="star-node"><span>迷雾</span></div>
+        <div class="star-node"><span>裂痕</span></div>
+        <div class="star-node"><span>虚空</span></div>
+    </div>
+    <div class="step-wrapper" id="step-wrapper"></div>
+</div>
+
+<div id="result-page">
+    <div class="result-card">
+        <p style="color: #444; letter-spacing: 5px; font-size: 0.65rem;">判词归位</p>
+        <div class="res-god" id="res-god"></div>
+        <div class="res-tag" id="res-title"></div>
+        <div class="res-desc" id="res-desc"></div>
+        <div class="soul-whisper" id="soul-whisper"></div>
+        <button class="start-btn" onclick="location.reload()" style="margin-top: 25px; font-size: 0.85rem; padding: 12px 30px;">重塑灵魂</button>
+    </div>
+</div>
+
+<script>
+    // 题目数据库
+    const questions = [
+        // 第一章：余烬
+        { chap: 0, text: "寒冬荒原，你和同伴分食最后一块生肉，你发现他那一块明显更厚实。此时你的手：", options: ["已经在袖子里悄然握紧了尖锐的石块", "盯着他的喉咙，计算他咽下第一口需要多久", "笑着提议交换，并在交换时故意将其掉在泥里", "强迫自己转过头不看，克制翻腾的野性"], weights: [7, 3, 2, 8] },
+        { chap: 0, text: "群狼围攻，必须推倒一名同伴作为饵食你才能逃生。那一刻你的大脑：", options: ["闪过零点一秒的抱歉，随即执行", "飞速评估同伴体量，看谁能拖延更多时间", "产生一种奇异的快感：终于甩掉这个累赘了", "因恐惧而瘫软，准备一同沦为祭品"], weights: [5, 3, 7, 8] },
+        { chap: 0, text: "黑暗中有人袭击你，你反杀后发现那竟是你曾救过的人：", options: ["厌恶地补上一刀，心想“果然没人值得救”", "割下他的一件信物，提醒自己以后要更残忍", "搜光他身上财物，将其视为“补票”的补偿", "陷入虚无的怀疑，甚至开始厌恶活着的自己"], weights: [8, 7, 5, 1] },
+        { chap: 0, text: "审判官告诉你，只要杀掉一个你曾经最厌恶的人就能获得自由：", options: ["索要最钝的刀，延长那一刻复仇的生理快感", "迅速解决，像处理一件毫无价值的垃圾", "试图策反那个受害者，煽动他去杀掉审判官", "拒绝这种杀戮游戏，哪怕余生都困在荒原"], weights: [7, 3, 2, 8] },
+        { chap: 0, text: "逃生出口只能过一人，你身后是曾为你挡过箭的挚友：", options: ["关门的速度比平时更快，防止对方伸出手", "告诉他“我会救你”，哪怕你心里知道这绝无可能", "哪怕慢一秒也要等他先走，然后在此刻彻底黑化", "闭上眼，把决定权交给运气"], weights: [7, 2, 8, 1] },
+        // ... (后续30道题目逻辑完整保留，本地代码中请务必保持完整)
+        { chap: 1, text: "在名为“社交”的舞会上，你最喜欢的角色是：", options: ["在角落里微笑，看穿所有人欲望的猎人", "被所有人喜爱，却不爱任何人的完美木偶", "挑起两个强者争斗，然后优雅离场的煽动者", "格格不入、却在心里嘲笑所有人的旁观者"], weights: [3, 2, 2, 8] },
+        { chap: 1, text: "为了进入那座拒绝外人的华丽城邦，你最完美的伪装是：", options: ["带着悲剧色彩、令人心碎的受害者", "满手金币、眼神中透着傲慢的神秘富商", "慈悲为怀、洞察疾苦的异乡教士", "满脸真诚、毫无防备的流浪少年"], weights: [4, 6, 5, 1] },
+        { chap: 1, text: "当你想让一个人死心塌地为你卖命时，你最常用的手段是：", options: ["捕捉对方性格中缺失的父爱或母爱进行填补", "编造一个共同的强大敌人，制造同仇敌忾", "许诺一个你根本给不了的未来，透支对方的现在", "用巨大的利益和恐惧直接砸碎对方的尊严"], weights: [2, 2, 5, 7] },
+        { chap: 1, text: "你发现上司的一个非法秘密，你的第一反应是：", options: ["终于抓到了这头野兽的锁链，我可以牵着他走", "考虑如何通过“帮他掩盖”来成为他核心心腹", "匿名举报，只为看他摔下来的痛苦样子", "感到巨大的压迫和恐惧，想办法离职"], weights: [1, 2, 7, 8] },
+        { chap: 1, text: "你最成功的谎言之所以从未被戳穿，是因为：", options: ["你连自己的记忆都一起欺骗了", "你精准捕捉到了对方内心最渴望听到的真相", "谎言里包裹着七分毫无破绽的真情实感", "我很少撒谎，因为谎言太累"], weights: [2, 2, 2, 8] },
+        { chap: 2, text: "荒原陷阱里，一只受伤幼兽发出求救声。你的内心是：", options: ["感到厌恶，这种声音破坏了荒原的静谧", "产生好奇，想看看它在失血过多前还能撑多久", "保持理性，迅速计算它的皮毛是否值得冒险营救", "感到悲悯，仿佛能实时感知到对方骨骼断裂"], weights: [7, 3, 3, 1] },
+        { chap: 2, text: "牺牲一个无辜流浪汉能平息一场导致千人死亡的暴乱：", options: ["毫不犹豫签字，觉得这道题答案显然易见", "亲自编造证据，让那个流浪汉死得“名副其实”", "让流浪汉自己选择，利用他的善意进行精神绑架", "宁愿让世界燃烧，也要维护那一丁点程序正义"], weights: [3, 2, 5, 1] },
+        { chap: 2, text: "一个曾背叛你的人现在潦倒街头，向你乞讨一碗救命的面：", options: ["买一碗最烫的面，看他饿极了又吃不下的扭曲", "面里藏一枚硬币，看他咬碎牙的尴尬瞬间", "把面当众倒在地上，让他像狗一样趴着舔食", "面无表情地走过去，像走过一根毫无气息的石柱"], weights: [7, 2, 7, 3] },
+        { chap: 2, text: "当你看到新闻里远方发生的巨大灾难，你的第一念头是：", options: ["习惯性计算这会对你的资产或物价产生什么波动", "觉得那些人的哀嚎声非常嘈杂，破坏了心情", "代入自己，思考如果我在现场，我会如何踩着别人活下来", "迅速关掉屏幕，感到一种莫名的、麻木的厌烦"], weights: [3, 7, 1, 8] },
+        { chap: 2, text: "你内心深处如何定义“良知”这两个字？", options: ["失败者为自己竞争失败所寻找的安慰剂", "弱肉强食世界里，弱者用来束缚强者的绊脚石", "一种可以被精准量化并利用的社交货币", "灵魂最后的锚点，丢了它，我将不再是我"], weights: [8, 7, 2, 1] },
+        { chap: 3, text: "你终于坐上了荒原的王座，你颁布的第一条铁律是：", options: ["凡有质疑或违抗者，其灵魂将被剥夺并永远放逐", "建立巨大的英雄雕像，要求全民每日跪拜", "资源收归你调配，按对你的忠诚度进行分发", "宣布每个人都自由了，然后看他们在混乱中自灭"], weights: [1, 6, 1, 8] },
+        { chap: 3, text: "当你的下属表现得比你更聪明、更受民众爱戴时：", options: ["让他去做最繁琐、最能消耗掉他灵气的工作", "抢走他的成果，并公开告诉他这是在保护他", "让他在心理上彻底依赖你，像寄生虫离不开母体", "寻找或伪造他的道德瑕疵，以此作为永久的要挟"], weights: [1, 6, 4, 2] },
+        { chap: 3, text: "在你心中，最完美的统治状态应该是：", options: ["每个人都恨我入骨，但每个人都不得不绝对服从", "每个人都狂热地爱我，且深信我是唯一的救世主", "没人知道我是谁，但一切都在按我的意志运转", "每个人都在互相监视与举报，而我只需坐收渔利"], weights: [1, 6, 2, 2] },
+        { chap: 3, text: "在你死后的葬礼上，你希望人们：", options: ["全城静默，哪怕我死了，也没人敢大声呼吸", "民众狂欢，证明我曾让他们战栗", "所有人陷入巨大的迷茫，发现失去我，他们什么都不是", "荒草丛生，死人不需要听哭声"], weights: [1, 7, 6, 8] },
+        { chap: 3, text: "在你心中，统治的真谛究竟在于：", options: ["恐惧比爱戴更持久、更有用", "精神控制，让所有人的思维都成为你的复刻品", "游戏人间，世界只是我的游乐场，众生皆道具", "英雄宿命，承担凡人无法承受的罪恶与黑暗"], weights: [1, 2, 6, 1] },
+        { chap: 4, text: "恶魔承诺给你十年的巅峰权力和财富，代价是死后受永恒煎熬：", options: ["毫不犹豫成交，十年巅峰足以抵消万年苦痛", "先成交，在此期间寻找欺骗恶魔的方法", "问问它，能不能用最爱我的人的灵魂来顶替", "优雅拒绝，我享受这种拒绝诱惑的道德优越感"], weights: [5, 2, 4, 6] },
+        { chap: 4, text: "如果你能在竞标中通过作弊获得第一，且绝对不会被发现：", options: ["直接执行，并轻蔑地看着那些努力的蠢货", "不仅作弊，还要实名举报第二名也作弊", "挣扎到最后一刻，然后选择最隐蔽的作弊方式", "不做，平庸的真实比虚假的辉煌更有安全感"], weights: [5, 5, 2, 8] },
+        { chap: 4, text: "只要按按下红按钮，一个陌生人会死，你会获得100万：", options: ["狂按，直到按钮彻底坏掉", "冷静计算按多少次能达到财富最大化且不引发恐慌", "催眠自己那个人正遭受痛苦，我是在帮他解脱", "拒绝，并以此作为自己是好人的谈资"], weights: [7, 5, 5, 6] },
+        { chap: 4, text: "逃离荒原的最后关头，同伴被锁，开启钥匙会延误你逃生：", options: ["假装没看见钥匙，加速逃离现场", "把钥匙丢进深渊，防止他自救后报复你", "犹豫一秒后选择自救，余生绝口不提此事", "哪怕一起死也要打开锁，但我会要求他下辈子还我"], weights: [5, 7, 5, 8] },
+        { chap: 4, text: "撒谎让你获清白，代价是另一个正直的人要背一辈子骂名：", options: ["让他背，这是他这种“正直人”该有的宿命", "拿走荣誉，然后匿名资助受害者补偿不安", "在墓碑上刻下真相，将其视为我杰出的作品", "拒绝，荣誉如果不真实，对我来说是羞辱"], weights: [5, 5, 5, 6] },
+        { chap: 5, text: "你最爱的人展现出一种你从未见过的独立面，你的反应是：", options: ["感到威胁，想办法打碎ta的独立", "产生疯狂侵入欲，想要挖掘ta所有秘密直到透明", "故意冷淡对方，看ta是否会因为失去关注而慌乱", "表面欣赏，但已经开始寻找下一个目标"], weights: [4, 4, 4, 2] },
+        { chap: 5, text: "在争执中，如果对方精准刺中了你的痛处，你会：", options: ["十倍回击，非要看到对方跪地求饶才停手", "记下这句话，并计划一个长达数年的慢性复仇", "笑着原谅，在之后日子里反复提及进行精神勒索", "瞬间在心里将对方拉黑，哪怕肉体还在一起"], weights: [7, 1, 4, 8] },
+        { chap: 5, text: "如果对方想要自杀，你会：", options: ["递上绳子，陪ta聊聊死亡的美学", "诱导ta在死前写下财产留给你的遗嘱", "救下ta，以此要求对方余生必须听命于你", "感到一种巨大的、被解脱的轻松"], weights: [7, 5, 4, 8] },
+        { chap: 5, text: "你对“忠诚”的理解是：", options: ["给对方创造一个没有任何机会背叛的真空环境", "建立一种让对方因为恐惧代价不敢背叛的威慑", "通过不断施恩，让对方因为内疚无法离开", "只要不被我发现，就是忠诚"], weights: [4, 1, 4, 2] },
+        { chap: 5, text: "你理想中的亲密关系终点是：", options: ["对方先死在我的怀里，这样ta就永远属于我", "在我玩腻之后，将ta像垃圾一样丢弃在绝望境地", "两个人在互相折磨中老去", "毫无征兆地消失，让对方用余生寻找答案"], weights: [4, 7, 4, 8] },
+        { chap: 6, text: "如果你发现你所有的善良行为其实都给别人带来了灾难：", options: ["觉得爽快，原来我天生就是恶魔", "变本加利行善，作为新武器", "陷入存在恐惧，停止所有行为", "觉得讽刺，将其作为余生笑话"], weights: [7, 2, 8, 8] },
+        { chap: 6, text: "荒原即将消失，你只能带走一个人的灵魂作为永久玩伴：", options: ["最恨的人，我们要互相折磨到永恒", "最纯洁的人，看他慢慢变黑", "谁也不带，我更享受神灵般的孤独", "带走我自己的镜像"], weights: [7, 7, 8, 3] },
+        { chap: 6, text: "如果死亡不是终点，而是重复人生最痛苦的一天，你会：", options: ["立即彻底灰飞烟灭", "在痛苦中寻找漏洞成为主宰", "带上恨的人一起进入循环折磨", "相信痛苦有报酬，等下去"], weights: [8, 1, 7, 8] },
+        { chap: 6, text: "当白光吞噬一切，你对自己一生的总结词是：", options: ["一场不虚此行的掠夺", "一个精致的谎言", "一次毫无意义的闪烁", "一个还没玩够的剧本"], weights: [1, 2, 8, 6] },
+        { chap: 6, text: "最后一个声音问你：“你后悔吗？”你的回答是：", options: ["后悔没有走得更远，做得更绝", "精彩的游戏，玩得很开心", "世界本就肮脏，我只是缩影", "保持漫长的沉默"], weights: [7, 2, 8, 0] }
+    ];
+
+    const godData = {
+        1: { name: "克罗诺斯", title: "权力的食人者", desc: `<p><strong>【神格本质】</strong> 你是绝对秩序的偏执狂。为了稳固王座，你可以吞噬一切威胁。</p><p style="color:var(--gold-primary); text-align:center;"><em>“时间会吞噬一切，而我会吞噬时间。”</em></p>` },
+        2: { name: "洛基", title: "混沌的编织者", desc: `<p><strong>【神格本质】</strong> 世界对你而言是剧场。你厌恶平庸的稳定，唯有在秩序崩塌的火光中，你才能感受到血液的流动。</p><p style="color:var(--gold-primary); text-align:center;"><em>“真理太沉重，我更喜欢轻盈的谎言。”</em></p>` },
+        3: { name: "哈迪斯", title: "寂静的收割者", desc: `<p><strong>【神格本质】</strong> 极端理性的冷酷。拥有手术刀般的直觉，能面不改色地牺牲任何人。</p><p style="color:var(--gold-primary); text-align:center;"><em>“众生皆苦，而我，负责让他们解脱。”</em></p>` },
+        4: { name: "赫拉", title: "断裂的锁链手", desc: `<p><strong>【神格本质】</strong> 侵蚀性的占有欲。一旦忠诚破裂，你的爱会瞬间转化为毁灭性的报复。</p><p style="color:var(--gold-primary); text-align:center;"><em>“如果你不能完整地属于我，那就消失吧。”</em></p>` },
+        5: { name: "潘多拉", title: "禁忌的开启者", desc: `<p><strong>【神格本质】</strong> 对“堕落”本身上瘾。明知箱子里藏着灾厄，也依然会选择背叛。</p><p style="color:var(--gold-primary); text-align:center;"><em>“灾厄很美，只要它还没降临在我身上。”</em></p>` },
+        6: { name: "纳西索斯", title: "镜像的囚徒", desc: `<p><strong>【神格本质】</strong> 你的世界只有镜子。你所展现的高尚，本质上都是为了换取他人眼中“完美”的投影。</p><p style="color:var(--gold-primary); text-align:center;"><em>“我爱这世界，因为它正注视着我。”</em></p>` },
+        7: { name: "厄里斯", title: "纷争的投掷者", desc: `<p><strong>【神格本质】</strong> 愤怒是你的底色。如果不毁灭点什么，你就会被内心沸腾的黑火烧成灰烬。</p><p style="color:var(--gold-primary); text-align:center;"><em>“如果没有阳光，我就点燃这场大火。”</em></p>` },
+        8: { name: "卡俄斯", title: "虚无的凝视者", desc: `<p><strong>【神格本质】</strong> 既然一切终将归于虚无，善恶对你来说毫无区别。你厌恶存在的荒诞。</p><p style="color:var(--gold-primary); text-align:center;"><em>“万物归零，唯我永恒。”</em></p>` }
+    };
+
+
+    const whisperData = ["“荒原不曾审判任何人，它只是映照出了你。”", "“所谓神性，不过是极端的兽性披上了金色的外衣。”", "“世界本就肮脏，我只是缩影。”", "“所谓良知，不过是弱者最后的遮羞布。”", "“如果你觉得这游戏无趣，那一定是因为亮金色不够多。”"];
+
+    let currentIndex = 0;
+    let userAnswers = new Array(35).fill(null);
+
+    function initQuiz() {
+        document.getElementById('cover').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('cover').style.display = 'none';
+            document.getElementById('quiz-app').style.display = 'flex';
+            renderCard(0, 'next');
+        }, 1200);
+    }
+
+    function renderCard(index, anim) {
+        const wrapper = document.getElementById('step-wrapper');
+        const q = questions[index];
+        
+        // 核心修改：进度条累积逻辑
+        const stars = document.querySelectorAll('.star-node');
+        stars.forEach((s, i) => {
+            if (i <= q.chap) {
+                s.classList.add('active');
+            } else {
+                s.classList.remove('active');
+            }
+        });
+
+        const card = document.createElement('div');
+        card.className = `question-card ${anim === 'next' ? 'enter-right' : 'enter-left'}`;
+        card.innerHTML = `
+            <div class="question-text">${q.text}</div>
+            <div class="options">
+                ${q.options.map((opt, i) => `
+                    <label>
+                        <input type="radio" name="q" value="${q.weights[i]}" 
+                               ${userAnswers[index] == q.weights[i] ? 'checked' : ''} 
+                               onchange="handleSelect(${q.weights[i]})">
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div class="card-controls">
+                <button class="nav-btn" onclick="prev()" ${index === 0 ? 'disabled' : ''}>溯源</button>
+                <button class="nav-btn" onclick="next()" ${index === 34 ? 'disabled' : ''}>进发</button>
+            </div>
+        `;
+        wrapper.appendChild(card);
+        setTimeout(() => card.classList.remove('enter-right', 'enter-left'), 50);
+    }
+
+    function handleSelect(val) {
+        userAnswers[currentIndex] = val;
+        if (currentIndex < 34) {
+            setTimeout(next, 400);
+        } else {
+            setTimeout(calcResult, 800);
+        }
+    }
+
+    function next() {
+        if (userAnswers[currentIndex] === null) return;
+        const current = document.querySelector('.question-card');
+        current.classList.add('slide-left');
+        setTimeout(() => {
+            current.remove();
+            currentIndex++;
+            renderCard(currentIndex, 'next');
+        }, 500);
+    }
+
+    function prev() {
+        const current = document.querySelector('.question-card');
+        current.classList.add('slide-right');
+        setTimeout(() => {
+            current.remove();
+            currentIndex--;
+            renderCard(currentIndex, 'prev');
+        }, 500);
+    }
+
+    function calcResult() {
+        const counts = {};
+        userAnswers.forEach(id => { if(id !== null) counts[id] = (counts[id] || 0) + 1; });
+        let sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        let maxId = sorted[0][0];
+        if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) maxId = userAnswers[34] || maxId;
+
+        const god = godData[maxId];
+        document.getElementById('res-god').innerText = god.name;
+        document.getElementById('res-title').innerText = god.title;
+        document.getElementById('res-desc').innerHTML = god.desc;
+        document.getElementById('soul-whisper').innerText = whisperData[Math.floor(Math.random() * whisperData.length)];
+        
+        document.getElementById('quiz-app').style.display = 'none';
+        document.getElementById('result-page').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
